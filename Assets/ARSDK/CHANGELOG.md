@@ -1,5 +1,13 @@
 # ChangeLog
 
+## [1.11.0] - 2026-12-18
+### Changed
+* `UnityTurnSpot`에 `RenderingRange` 추가. v3 amproj에서 TurnSpot의 `Appearance` 시작 거리 지정 가능(기본값 100 m)
+* `UnityTurnSpot`에 `ActionRange` 추가. v3 amproj에서 TurnSpot의 `Action` 시작 거리 지정 가능(기본값 10 m). Inspector의 `Trigger Ranges`는 v3 이상 amproj에서만 표시
+* `StageConfig`에 `transitOption.autoLinkCustomRange` 추가. Transit node를 둘러싼 Custom Range를 그 노드의 Transit Range로 사용
+* ActionRange 밖으로 TurnSpot이나 GroundSpot을 지나치면 다음 TurnSpot을 NextStep 대상으로 지정하도록 수정
+* 애니메이션 재생 콜백이 다음 호출에서 덮어쓴 애니메이션 이름으로 재생하는 문제 수정
+
 ## [1.10.0] - 2026-08-03
 ### Changed
 * `ARPlayGround`에 단일 인자 오버로드 `SetLayerInfo(string)` 추가. 매개변수가 하나뿐이라 UnityEvent 함수 드롭다운에 노출되어 코드 없이 Inspector에서 바인딩 가능. 기존 `SetLayerInfo(string, bool)`은 그대로 유지

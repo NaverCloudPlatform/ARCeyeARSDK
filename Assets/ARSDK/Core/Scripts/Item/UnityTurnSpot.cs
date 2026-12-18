@@ -25,6 +25,12 @@ namespace ARCeye
      *    - Action Range    :  10.0m  (Looping -> Action)
      *    - Exit Range      :   3.0m  (A_Looping -> Disappearance)
      *
+     *  The Rendering Range is set by the RenderingRange field (v3 amproj only).
+     *  A value of 0 or less is replaced with 100.0m and a warning is logged.
+     *
+     *  The Action Range is set by the ActionRange field (v3 amproj only).
+     *  A value of 0 or less is replaced with 10.0m and a warning is logged.
+     *
      *  State flow:
      *    Idle -> Appearance -> Looping -> Action -> A_Looping -> Disappearance
      * ============================================================
@@ -39,6 +45,16 @@ namespace ARCeye
         public string TurnSpotUp = "/Contents/Indicator/TurnSpot_Up.glb";
         public string TurnSpotDown = "/Contents/Indicator/TurnSpot_Down.glb";
         public string Destination = "/Contents/Indicator/TurnSpot_Destination.glb";
+
+        internal const float kDefaultRenderingRange = 100.0f;
+
+        [Tooltip("Distance in meters from the camera at which the Appearance animation starts. Used only with v3 amproj.")]
+        public float RenderingRange = kDefaultRenderingRange;
+
+        internal const float kDefaultActionRange = 10.0f;
+
+        [Tooltip("Distance in meters from the camera at which the Action animation starts. Used only with v3 amproj.")]
+        public float ActionRange = kDefaultActionRange;
 
         private void Start()
         {

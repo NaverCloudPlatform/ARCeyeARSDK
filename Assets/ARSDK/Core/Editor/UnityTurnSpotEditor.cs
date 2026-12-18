@@ -33,6 +33,8 @@ namespace ARCeye
         private static readonly int[] TurnSpotTypes = new int[] { 0, 1, 2, 3, 4, 5 };
 
         private SerializedProperty[] m_ModelPathProps;
+        private SerializedProperty m_RenderingRangeProp;
+        private SerializedProperty m_ActionRangeProp;
         private AMProjIndicatorInfo m_IndicatorInfo;
 
         void OnEnable()
@@ -44,6 +46,9 @@ namespace ARCeye
             {
                 m_ModelPathProps[i] = serializedObject.FindProperty(ModelPathFieldNames[i]);
             }
+
+            m_RenderingRangeProp = serializedObject.FindProperty("RenderingRange");
+            m_ActionRangeProp = serializedObject.FindProperty("ActionRange");
 
             m_IndicatorInfo = ModelPathBrowseHelper.ParseAMProjIndicators();
         }
@@ -64,6 +69,25 @@ namespace ARCeye
             {
                 string amprojPath = m_IndicatorInfo?.GetTurnSpotAsset(TurnSpotTypes[i]);
                 ModelPathBrowseHelper.DrawModelPathField(serializedObject, m_ModelPathProps[i], ModelPathLabels[i], amprojPath);
+            }
+
+            // Trigger Ranges
+            // RenderingRange와 ActionRange는 v3 amproj에서만 네이티브로 전달되므로, 버전이 v3 이상으로 확인될 때만 표시한다.
+            // v1, v2이거나 버전을 알 수 없으면(-1, 씬에 ARPlayGround가 없는 경우 등) 쓰이지 않는 값이라 숨긴다.
+            if (ModelPathBrowseHelper.GetAMProjVersion() >= 3)
+            {
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Trigger Ranges", EditorStyles.boldLabel);
+                EditorGUILayout.PropertyField(m_RenderingRangeProp);
+                EditorGUILayout.PropertyField(m_ActionRangeProp);
+
+                // ActionRange가 RenderingRange 이상이면 Action이 Appearance 직후 바로 재생되므로 경고한다.
+                if (m_ActionRangeProp.floatValue >= m_RenderingRangeProp.floatValue)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Action Range is not less than Rendering Range. The Action animation plays right after Appearance.",
+                        MessageType.Warning);
+                }
             }
 
             serializedObject.ApplyModifiedProperties();

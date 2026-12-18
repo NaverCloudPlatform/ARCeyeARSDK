@@ -12,8 +12,12 @@ namespace ARCeye
     {
         private SerializedProperty m_ScriptProp;
         private SerializedProperty m_StagesProp;
+        private SerializedProperty m_TransitOptionProp;
 
         private ReorderableList m_ReorderableList;
+
+        // Transit Option foldout 상태
+        private bool m_TransitOptionExpanded = true;
 
         // Stage Name 편집 모드 상태 (인덱스 기반)
         private HashSet<int> m_EditingStageNameIndices = new HashSet<int>();
@@ -25,6 +29,7 @@ namespace ARCeye
         {
             m_ScriptProp = serializedObject.FindProperty("m_Script");
             m_StagesProp = serializedObject.FindProperty("stages");
+            m_TransitOptionProp = serializedObject.FindProperty("transitOption");
 
             m_ReorderableList = new ReorderableList(serializedObject, m_StagesProp, true, true, true, true);
             m_ReorderableList.drawHeaderCallback = DrawHeader;
@@ -56,8 +61,42 @@ namespace ARCeye
             // 스테이지 리소스 리스트
             m_ReorderableList.DoLayoutList();
 
+            EditorGUILayout.Space();
+
+            DrawTransitOption();
+
             serializedObject.ApplyModifiedProperties();
         }
+
+        #region Transit Option
+
+        private void DrawTransitOption()
+        {
+            if (m_TransitOptionProp == null)
+                return;
+
+            m_TransitOptionExpanded = EditorGUILayout.BeginFoldoutHeaderGroup(m_TransitOptionExpanded, "Transit Option");
+
+            if (m_TransitOptionExpanded)
+            {
+                EditorGUI.indentLevel++;
+
+                var autoLinkProp = m_TransitOptionProp.FindPropertyRelative("autoLinkCustomRange");
+                if (autoLinkProp != null)
+                {
+                    EditorGUILayout.PropertyField(autoLinkProp,
+                        new GUIContent("Auto Link Custom Range",
+                                       "Use the Custom Range enclosing a transit node as that node's transit range. " +
+                                       "A transit range specified in the .amproj takes precedence."));
+                }
+
+                EditorGUI.indentLevel--;
+            }
+
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
+
+        #endregion
 
         #region ReorderableList Callbacks
 

@@ -50,3 +50,5 @@ MonoBehaviour:
   TurnSpotUp: /Contents/Indicator/TurnSpot_Up.glb
   TurnSpotDown: /Contents/Indicator/TurnSpot_Down.glb
   Destination: /Contents/Indicator/TurnSpot_Destination.glb
+  RenderingRange: 100
+  ActionRange: 10

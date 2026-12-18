@@ -596,13 +596,14 @@ namespace ARCeye
         [MonoPInvokeCallback(typeof(SetPlayAnimationFuncDelegate))]
         static public void PlayAnimation(IntPtr itemPtr, IntPtr animNamePtr, IntPtr playModePtr)
         {
+            // 네이티브가 같은 문자열 버퍼를 다음 호출에서 덮어쓰므로, 큐에 넣기 전에 문자열을 복사한다.
+            string animName = Marshal.PtrToStringAnsi(animNamePtr);
+            string playMode = Marshal.PtrToStringAnsi(playModePtr);
+
             MainThreadDispatcher.Instance()?.Enqueue(() =>
             {
                 GameObject item = Unwrap<GameObject>(itemPtr);
                 if (item == null) return;
-
-                string animName = Marshal.PtrToStringAnsi(animNamePtr);
-                string playMode = Marshal.PtrToStringAnsi(playModePtr);
 
                 item.GetComponent<UnityModel>()?.PlayAnimation(animName, playMode);
             });

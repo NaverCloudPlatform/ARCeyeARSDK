@@ -24,10 +24,12 @@ namespace ARCeye
         [MarshalAs(UnmanagedType.LPStr, SizeConst = 64)]
         public string countryCode;
 
-        // ARPG_TRANSIT_UNKNOWN                  0
-        // ARPG_TRANSIT_OBSERVE_VISUAL_CUES      1
-        // ARPG_TRANSIT_OBSERVE_BAROMETER        2
-        // ARPG_TRANSIT_PERSIST_RANGE_CONSTRAINT 3
+        // ARPG_TRANSIT_UNKNOWN                       1 << 0 이전, 0
+        // ARPG_TRANSIT_OBSERVE_VISUAL_CUES           1 << 0
+        // ARPG_TRANSIT_OBSERVE_BAROMETER             1 << 1
+        // ARPG_TRANSIT_PERSIST_RANGE_CONSTRAINT      1 << 2
+        // ARPG_TRANSIT_GUESS_NEW_STAGE_WITHOUT_...   1 << 3
+        // ARPG_TRANSIT_AUTO_LINK_CUSTOM_RANGE        1 << 4
         [HideInInspector]
         public UInt32 transitOption;
 
@@ -47,6 +49,8 @@ namespace ARCeye
         public string label;
         [MarshalAs(UnmanagedType.LPStr)]
         public string unit;
+        public float renderingRange;
+        public float actionRange;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -90,7 +94,7 @@ namespace ARCeye
     [DefaultExecutionOrder(-2000)]
     public class ARPlayGround : MonoBehaviour
     {
-        const string PLUGIN_VERSION = "1.10.0";
+        const string PLUGIN_VERSION = "1.11.0";
 
 #if UNITY_IOS && !UNITY_EDITOR
         const string dll = "__Internal";
@@ -206,6 +210,11 @@ namespace ARCeye
         private NextStep m_NextStep;
         [SerializeField]
         private StageConfig m_StageConfig;
+        public StageConfig StageConfig
+        {
+            get => m_StageConfig;
+            set => m_StageConfig = value;
+        }
         private AMProjVisualizer m_Visualizer;
 
         public bool IsNaviMode { get; private set; } = false;
@@ -265,6 +274,11 @@ namespace ARCeye
             else if (stageChangeMethod == StageChangeMethod.Barometer)
             {
                 config.transitOption = 7;
+            }
+
+            if (m_StageConfig != null && m_StageConfig.transitOption != null)
+            {
+                config.transitOption |= m_StageConfig.transitOption.ToNativeFlags();
             }
 
 #if !UNITY_EDITOR && UNITY_ANDROID
@@ -615,7 +629,7 @@ namespace ARCeye
 
         private void LoadAmproj(string filePath, int version)
         {
-            var resourceConfig = BuildResourceConfiguration();
+            var resourceConfig = BuildResourceConfiguration(version);
 
             if (version >= 3)
             {
@@ -629,7 +643,7 @@ namespace ARCeye
             FreeResourceConfiguration(resourceConfig);
         }
 
-        private ResourceConfiguration BuildResourceConfiguration()
+        private ResourceConfiguration BuildResourceConfiguration(int version)
         {
             var config = new ResourceConfiguration();
 
@@ -638,14 +652,38 @@ namespace ARCeye
 
             // TurnSpot
             var prefab = m_NaviSpotGenerator.TurnSpotPrefab;
+
+            // v1, v2 amproj는 이 설정을 네이티브로 넘기지 않으므로 RenderingRange와 ActionRange의 검사와 경고는 v3 이상에서만 한다.
+            // NaN도 거르기 위해 0 이하 비교 대신 0 초과 조건을 부정한다.
+            float renderingRange = prefab.RenderingRange;
+            if (version >= 3 && !(renderingRange > 0f))
+            {
+                NativeLogger.Print(LogLevel.WARNING, $"[ARPlayGround] TurnSpot RenderingRange must be greater than 0. Falling back to {UnityTurnSpot.kDefaultRenderingRange}. (input: {renderingRange})");
+                renderingRange = UnityTurnSpot.kDefaultRenderingRange;
+            }
+
+            float actionRange = prefab.ActionRange;
+            if (version >= 3 && !(actionRange > 0f))
+            {
+                NativeLogger.Print(LogLevel.WARNING, $"[ARPlayGround] TurnSpot ActionRange must be greater than 0. Falling back to {UnityTurnSpot.kDefaultActionRange}. (input: {actionRange})");
+                actionRange = UnityTurnSpot.kDefaultActionRange;
+            }
+
+            // ActionRange가 RenderingRange 이상이면 Action이 Appearance 직후 바로 재생되므로, 값은 그대로 쓰고 경고 로그만 남긴다.
+            // 비교는 0 이하 값을 기본값으로 대체한 뒤의 값으로 한다.
+            if (version >= 3 && actionRange >= renderingRange)
+            {
+                NativeLogger.Print(LogLevel.WARNING, $"[ARPlayGround] TurnSpot ActionRange ({actionRange}) is not less than RenderingRange ({renderingRange}). Action plays right after Appearance.");
+            }
+
             var turnSpots = new ExternalTurnSpot[]
             {
-                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotLeft,     type = 0 },
-                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotRight,    type = 1 },
-                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotStraight, type = 2 },
-                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotUp,       type = 3 },
-                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotDown,     type = 4 },
-                new ExternalTurnSpot { assetRelativePath = prefab.Destination,      type = 5 },
+                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotLeft,     type = 0, renderingRange = renderingRange, actionRange = actionRange },
+                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotRight,    type = 1, renderingRange = renderingRange, actionRange = actionRange },
+                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotStraight, type = 2, renderingRange = renderingRange, actionRange = actionRange },
+                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotUp,       type = 3, renderingRange = renderingRange, actionRange = actionRange },
+                new ExternalTurnSpot { assetRelativePath = prefab.TurnSpotDown,     type = 4, renderingRange = renderingRange, actionRange = actionRange },
+                new ExternalTurnSpot { assetRelativePath = prefab.Destination,      type = 5, renderingRange = renderingRange, actionRange = actionRange },
             };
 
             int turnSpotSize = Marshal.SizeOf<ExternalTurnSpot>();
